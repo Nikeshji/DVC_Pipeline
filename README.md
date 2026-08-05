@@ -14,6 +14,8 @@ The pipeline includes:
 - Model Evaluation 
 - Pipeline Automation using DVC
 
+  
+
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                         DVC ML PIPELINE ARCHITECTURE                        │
 └─────────────────────────────────────────────────────────────────────────────┘
