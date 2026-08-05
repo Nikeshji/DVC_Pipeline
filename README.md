@@ -80,6 +80,8 @@ The pipeline includes:
      │  metrics.json   │
      └─────────────────┘
 🔄 Pipeline Stages
+
+
 | Stage | Script                    | Description                                          | Input                                                         | Output                     |
 | :---: | ------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- | -------------------------- |
 | **1** | `src/data_collection.py`  | Loads raw data, performs stratified train/test split | `data/raw/water_potability.csv`                               | `data/raw/*.csv` (4 files) |
