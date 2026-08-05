@@ -11,279 +11,125 @@ The pipeline includes:
 - Data Collection
 - Data Preprocessing
 - Model Training
-- Model Serialization
+- Model Evaluation 
 - Pipeline Automation using DVC
 
----
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         DVC ML PIPELINE ARCHITECTURE                        │
+└─────────────────────────────────────────────────────────────────────────────┘
 
-# 📂 Project Structure
-
-```
+     ┌─────────────────┐
+     │  Raw Dataset    │
+     │ water_potability│
+     │    .csv         │
+     └────────┬────────┘
+              │
+              ▼
+┌─────────────────────────────┐
+│  STAGE 1: DATA COLLECTION   │  → Train/Test Split (80/20)
+│  src/data_collection.py     │  → Random State: 42
+└─────────────┬───────────────┘
+              │
+     ┌────────┴────────┐
+     ▼                 ▼
+┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
+│x_train   │    │x_test    │    │y_train   │    │y_test    │
+│.csv      │    │.csv      │    │.csv      │    │.csv      │
+└────┬─────┘    └────┬─────┘    └────┬─────┘    └────┬─────┘
+     │               │               │               │
+     └───────────────┴───────────────┴───────────────┘
+                     │
+                     ▼
+┌─────────────────────────────┐
+│  STAGE 2: PRE-PROCESSING    │  → Missing Value Imputation (Mean)
+│  src/data_prep.py           │  → Feature Integrity Check
+└─────────────┬───────────────┘
+              │
+     ┌────────┴────────┐
+     ▼                 ▼
+┌──────────────┐  ┌──────────────┐
+│processed/    │  │processed/    │
+│x_train.csv   │  │x_test.csv    │
+│y_train.csv   │  │y_test.csv    │
+└──────┬───────┘  └──────┬───────┘
+       │                 │
+       │                 │
+       ▼                 ▼
+┌─────────────────────────────┐
+│  STAGE 3: MODEL BUILDING    │  → Random Forest Classifier
+│  src/model_building.py      │  → n_estimators=100
+└─────────────┬───────────────┘              │
+              │                              │
+              ▼                              │
+     ┌─────────────────┐                     │
+     │  models/        │                     │
+     │  model.pkl      │◄────────────────────┘
+     └────────┬────────┘
+              │
+              ▼
+┌─────────────────────────────┐
+│  STAGE 4: MODEL EVALUATION  │  → Accuracy, Precision, Recall, F1-Score
+│  src/model_evaluation.py    │  → Metrics Persistence (JSON)
+└─────────────┬───────────────┘
+              │
+              ▼
+     ┌─────────────────┐
+     │  reports/       │
+     │  metrics.json   │
+     └─────────────────┘
+🔄 Pipeline Stages
+| Stage | Script                    | Description                                          | Input                                                         | Output                     |
+| :---: | ------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- | -------------------------- |
+| **1** | `src/data_collection.py`  | Loads raw data, performs stratified train/test split | `data/raw/water_potability.csv`                               | `data/raw/*.csv` (4 files) |
+| **2** | `src/data_prep.py`        | Fills missing values using column mean imputation    | `data/raw/*.csv`                                              | `data/processed/*.csv`     |
+| **3** | `src/model_building.py`   | Trains Random Forest Classifier on processed data    | `data/processed/x_train.csv`, `y_train.csv`                   | `models/model.pkl`         |
+| **4** | `src/model_evaluation.py` | Evaluates model on test set, computes metrics        | `data/processed/x_test.csv`, `y_test.csv`, `models/model.pkl` | `reports/metrics.json`     |
+📁 Project Structure
 ml_pipeline/
 │
-├── data/
-│   ├── raw/
-│   │   ├── water_potability.csv
+├── 📄 dvc.yaml                    # DVC pipeline definition
+├── 📄 dvc.lock                    # DVC lock file (reproducibility)
+├── 📄 .gitignore                  # Git ignore rules
+│
+├── 📂 data/
+│   ├── 📂 raw/                    # Raw data (DVC tracked)
+│   │   ├── water_potability.csv   # Original dataset
 │   │   ├── x_train.csv
 │   │   ├── x_test.csv
 │   │   ├── y_train.csv
 │   │   └── y_test.csv
 │   │
-│   └── processed/
+│   └── 📂 processed/              # Processed data (DVC tracked)
 │       ├── x_train.csv
 │       ├── x_test.csv
 │       ├── y_train.csv
 │       └── y_test.csv
 │
-├── models/
-│   └── model.pkl
+├── 📂 src/                        # Source code
+│   ├── data_collection.py         # Stage 1: Data ingestion & splitting
+│   ├── data_prep.py               # Stage 2: Data preprocessing
+│   ├── model_building.py          # Stage 3: Model training
+│   └── model_evaluation.py        # Stage 4: Model evaluation
 │
-├── src/
-│   ├── data_collection.py
-│   ├── data_prep.py
-│   └── model_building.py
+├── 📂 models/                     # Trained models (DVC tracked)
+│   └── model.pkl                  # Serialized Random Forest
 │
-├── dvc.yaml
-├── dvc.lock
-├── requirements.txt
-├── README.md
-└── .gitignore
-```
+├── 📂 reports/                    # Evaluation reports (DVC tracked)
+│   └── metrics.json               # Model performance metrics
+│
+└── 📂 venv/                       # Virtual environment (Git ignored)
 
----
-
-# 📊 Dataset
-
-Dataset: Water Potability Dataset
-
-Target Variable:
-
-- Potability (0 = Not Drinkable, 1 = Drinkable)
-
-Features include:
-
-- pH
-- Hardness
-- Solids
-- Chloramines
-- Sulfate
-- Conductivity
-- Organic Carbon
-- Trihalomethanes
-- Turbidity
-
----
-
-# ⚙️ Technologies Used
-
-- Python 3.12
-- Pandas
-- NumPy
-- Scikit-Learn
-- DVC
-- Pickle
-- Git & GitHub
-
----
-
-# 🚀 Pipeline Workflow
-
-## Stage 1 – Data Collection
-
-The script:
-
-```
-src/data_collection.py
-```
-
-performs:
-
-- Load dataset
-- Split dataset into training and testing sets
-- Save train and test data into the raw directory
-
-Output
-
-```
-raw/data/
-```
-
----
-
-## Stage 2 – Data Preprocessing
-
-The script
-
-```
-src/data_prep.py
-```
-
-performs:
-
-- Load raw datasets
-- Handle missing values
-- Save processed datasets
-
-Output
-
-```
-data/processed/
-```
-
----
-
-## Stage 3 – Model Building
-
-The script
-
-```
-src/model_building.py
-```
-
-performs:
-
-- Load processed data
-- Train Random Forest Classifier
-- Save trained model
-
-Output
-
-```
-models/model.pkl
-```
-
----
-
-# 🔄 DVC Pipeline
-
-The entire workflow is managed by DVC.
-
-Run the complete pipeline
-
-```bash
+🎯 Usage
+Run the Entire Pipeline
 dvc repro
-```
 
-Force pipeline execution
+🛠️ Tech Stack
+|                                               Technology                                               |      Purpose      |
+| :----------------------------------------------------------------------------------------------------: | :---------------: |
+|           ![Python](https://img.shields.io/badge/-Python-3776AB?logo=python\&logoColor=white)          |   Core language   |
+|           ![Pandas](https://img.shields.io/badge/-Pandas-150458?logo=pandas\&logoColor=white)          | Data manipulation |
+| ![Scikit-Learn](https://img.shields.io/badge/-Scikit--Learn-F7931E?logo=scikit-learn\&logoColor=white) |   ML algorithms   |
+|        ![DVC](https://img.shields.io/badge/-DVC-945DD6?logo=dataversioncontrol\&logoColor=white)       |  Data versioning  |
+|               ![Git](https://img.shields.io/badge/-Git-F05032?logo=git\&logoColor=white)               |  Code versioning  |
 
-```bash
-dvc repro --force
-```
 
-Visualize pipeline
-
-```bash
-dvc dag
-```
-
----
-
-# 💻 Installation
-
-Clone Repository
-
-```bash
-git clone https://github.com/your_username/ml_pipeline.git
-```
-
-Move inside project
-
-```bash
-cd ml_pipeline
-```
-
-Create Virtual Environment
-
-Windows
-
-```bash
-python -m venv venv
-```
-
-Activate
-
-```bash
-venv\Scripts\activate
-```
-
-Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-# ▶️ Run Project
-
-Execute complete pipeline
-
-```bash
-dvc repro
-```
-
----
-
-# 📈 Model
-
-Algorithm Used
-
-- Random Forest Classifier
-
-Evaluation Metric
-
-- Accuracy Score
-
-Model Location
-
-```
-models/model.pkl
-```
-
----
-
-# 📦 Requirements
-
-```
-pandas
-numpy
-scikit-learn
-dvc
-```
-
-Install
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-# 📌 Future Improvements
-
-- Feature Engineering
-- Hyperparameter Tuning
-- MLflow Integration
-- Docker Support
-- FastAPI Deployment
-- GitHub Actions CI/CD
-- Model Monitoring
-- Unit Testing
-
----
-
-# 👨‍💻 Author
-
-Nikesh Singh
-
-Machine Learning | MLOps | GenAI Engineer
-
-GitHub:
-https://github.com/Nikeshji
-
-LinkedIn:
-https://www.linkedin.com/in/your-linkedin-profile/
-
----
-
-# ⭐ If you found this project useful, don't forget to Star the repository.
