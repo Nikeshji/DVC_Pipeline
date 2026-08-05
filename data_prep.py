@@ -1,34 +1,34 @@
 import os
 import pandas as pd
-import numpy as np
 
-x_train_data = pd.read_csv("raw/data/x_train.csv")
-x_test_data = pd.read_csv("raw/data/x_test.csv")
-y_train_data = pd.read_csv("raw/data/y_train.csv")
-y_test_data = pd.read_csv("raw/data/y_test.csv")
+# Load data
+x_train = pd.read_csv("data/raw/x_train.csv")
+x_test = pd.read_csv("data/raw/x_test.csv")
+y_train = pd.read_csv("data/raw/y_train.csv")
+y_test = pd.read_csv("data/raw/y_test.csv")
 
-
-def fill_missing_values(df):
-    for column in df.columns:
-        if df[column].isnull().sum() > 0:
-            mean_value = df[column].mean()
-            df[column] = df[column].fillna(mean_value)
+def fill_missing(df):
+    for col in df.columns:
+        if df[col].isnull().sum() > 0:
+            df[col] = df[col].fillna(df[col].mean())
     return df
 
+x_train = fill_missing(x_train)
+x_test = fill_missing(x_test)
 
-x_train_data = fill_missing_values(x_train_data)
-x_test_data = fill_missing_values(x_test_data)
-y_train_data = fill_missing_values(y_train_data)
-y_test_data = fill_missing_values(y_test_data)
+# Ensure y is 1D (not a single-column DataFrame)
+y_train = y_train.squeeze()
+y_test = y_test.squeeze()
 
-processed_data_path = os.path.join("data", "processed")
-os.makedirs(processed_data_path, exist_ok=True)
+# Create folder
+os.makedirs("data/processed", exist_ok=True)
 
-x_train_data.to_csv(os.path.join(processed_data_path, "x_train.csv"), index=False)
-x_test_data.to_csv(os.path.join(processed_data_path, "x_test.csv"), index=False)
-y_train_data.to_csv(os.path.join(processed_data_path, "y_train.csv"), index=False)
-y_test_data.to_csv(os.path.join(processed_data_path, "y_test.csv"), index=False)
+# Save processed files
+x_train.to_csv("data/processed/x_train.csv", index=False)
+x_test.to_csv("data/processed/x_test.csv", index=False)
+y_train.to_csv("data/processed/y_train.csv", index=False)
+y_test.to_csv("data/processed/y_test.csv", index=False)
 
-print("Preprocessing completed successfully!")
+print("Preprocessing completed.")
 
 
